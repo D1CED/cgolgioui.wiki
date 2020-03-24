@@ -79,11 +79,25 @@ func eventLoop(w *app.Window) {
 The innocent little Ops struct is what keeps track of all the operations to draw the frame the way specified.
 It saves all the operations we do to it in the process of layouting our frame.
 
+In that framework of mind if you want to draw a red rectangle you would do
+
+- set color red
+- draw rectangle x1 y1 x2 y2
+
+and in gio
+
+```
+paint.ColorOp{color.RGBA{0xFF, 0, 0, 0xFF}}.Add(ops)
+paint.PaintOp{Rect: f32.Rectangle{f32.Point{x1, y1}, f32.Point{x2, y2}}}.Add(ops)
+```
+
+A layout.Context contains an Ops and stores additional state to keep track of constrains and scales.
+
 ## Setup the Layout
 
 We create a layout.Context before our event loop and need to reset it on every iteration.
 
-`
+```
 // add "gioui.org/layout" to your imports
 
 func eventLoop(w *app.Window) {
@@ -98,4 +112,33 @@ func eventLoop(w *app.Window) {
         }
     }
 }
-`
+```
+And our frame remains empty... :(
+
+# Setup Theme and Fonts
+
+Above we created an abstract button which does not have any styles associated with it.
+So is there there a themed button available? Yes of course. Take a look at the widget/material package.
+
+```
+func eventLoop(w *app.Window) {
+    var state State
+    gtx := layout.NewContext(w.Queue())
+    th := material.NewTheme()
+
+    for e := range w.Events() {
+        if evt, ok := e.(system.FrameEvent); ok {
+            gtx.Reset(evt.Config, evt.Size)
+            th.Button("Start").Layout(gtx, &state.startBtn)
+            evt.Frame(gtx.Ops)
+        }
+    }
+}
+```
+
+Ah finally. Your frame should appear blue and clicks should create a wave effect. But why does it not show our button label? Well we have not registered a font yet. Just import "gioui.org/font/gofont" and register it with `gofont.Register()` right at the start of our eventLoop function.
+
+You can find the code up until now under the setup tag in this repo.
+
+# Main Part
+
