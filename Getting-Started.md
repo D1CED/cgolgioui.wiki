@@ -160,7 +160,7 @@ type State struct {
 
 Maybe we need to store more state but lets keep it first to the obvious parts.
 
-## Input Handling
+## Button Input Handling
 
 Lets create a new function for inputhandling called `processInputs`. We need access to our state and ofc the Ops struct here in the form of layout.Context.
 
@@ -191,16 +191,118 @@ func processInputs(gtx *layout.Context, state *State) {
 ## Layouting
 
 We split our layouting in two parts. First we draw the grid and then we draw the control buttons.
+The Flex layout will place widgets on a line either vertical or horizontal with fixed width using Ridgit
+or flexible based on a percentage using Flexed.
 
 ```
 layout.NW.Layout(gtx, func() {
     layout.Flex{Axis: layout.Vertical}.Layout(gtx,
         layout.Rigid(func() {
-            drawPlayground(gtx, state, boardHandler)
+            drawPlayground(gtx, state)
         }),
         layout.Rigid(func() {
             drawControls(gtx, th, state)
         }),
     )
 })
+```
+
+Drawing the controls is rather easy. We simply use the flex layout and alter the buttons based on if the game is running or not.
+
+```
+func drawControls(gtx *layout.Context, th *material.Theme, state *State) {
+    layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
+        layout.Flexed(1./3, func() {
+            txt := "Stopped"
+            if state.running {
+                txt = "Running"
+            }
+            th.Button(txt).Layout(gtx, &state.startBtn)
+        }),
+        layout.Flexed(1./3, func() {
+            b := th.Button("Random")
+            if state.running {
+                b.Background = color.RGBA{0x88, 0x88, 0x88, 0xFF}
+            }
+            b.Layout(gtx, &state.randomBtn)
+        }),
+        layout.Flexed(1./3, func() {
+            b := th.Button("Clear")
+            if state.running {
+                b.Background = color.RGBA{0x88, 0x88, 0x88, 0xFF}
+            }
+            b.Layout(gtx, &state.clearBtn)
+        }),
+    )
+}
+```
+
+Drawing the playground is a bit.
+
+```
+func drawPlayground(gtx *layout.Context, state *State) {
+
+    if state.running && gtx.Now().After(state.lastUpdate.Add(200*time.Millisecond)) {
+        gameLoop(state)
+        state.lastUpdate = gtx.Now()
+    }
+    op.InvalidateOp{state.lastUpdate.Add(200 * time.Millisecond)}.Add(gtx.Ops)
+
+    // draw gray background
+    paint.ColorOp{color.RGBA{0xF0, 0xF0, 0xF0, 0xFF}}.Add(gtx.Ops)
+    paint.PaintOp{
+        Rect: f32.Rectangle{
+            Max: f32.Point{FieldDimensions * TileSize, FieldDimensions * TileSize},
+        },
+    }.Add(gtx.Ops)
+
+    // draw tiles
+    paint.ColorOp{color.RGBA{0, 0, 0, 0xFF}}.Add(gtx.Ops)
+    for y := 0; y < FieldDimensions; y++ {
+        for x := 0; x < FieldDimensions; x++ {
+            if state.board[x][y] {
+                paint.PaintOp{
+                    Rect: f32.Rectangle{
+                        Min: f32.Point{float32(x * TileSize), float32(y * TileSize)},
+                        Max: f32.Point{float32((x + 1) * TileSize), float32((y + 1) * TileSize)},
+                    },
+                }.Add(gtx.Ops)
+            }
+        }
+    }
+
+    // set size
+    gtx.Dimensions = layout.Dimensions{
+        image.Point{FieldDimensions * TileSize, FieldDimensions * TileSize}, 0,
+    }
+}
+```
+
+## Playground Input Handling
+
+Key handler
+
+```
+    var boardHandler event.Key = new(int) // a unique key
+```
+process inputs
+```
+for _, bEvt := range gtx.Events(boardHandler) {
+    evt := bEvt.(pointer.Event)
+
+    if !(evt.Buttons == pointer.ButtonLeft && evt.Type == pointer.Press) {
+        continue
+    }
+
+    x := int(evt.Position.X) / TileSize
+    y := int(evt.Position.Y) / TileSize
+    state.board[x][y] = !state.board[x][y]
+}
+```
+register input handler
+```
+    pointer.Rect(image.Rectangle{
+        Max: image.Point{FieldDimensions * TileSize, FieldDimensions * TileSize},
+    }).Add(gtx.Ops)
+    pointer.InputOp{Key: boardHandler}.Add(gtx.Ops)
 ```
