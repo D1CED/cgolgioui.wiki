@@ -306,3 +306,5 @@ register input handler
     }).Add(gtx.Ops)
     pointer.InputOp{Key: boardHandler}.Add(gtx.Ops)
 ```
+
+## Set field on release
