@@ -52,7 +52,8 @@ package main
 
 import (
     "gioui.org/app"
-    "gioui.org/widget"
+    "gioui.org/widget"    // abstract widget state
+    "gioui.org/io/system" // system events
 )
 
 type State struct {
@@ -73,6 +74,28 @@ func eventLoop(w *app.Window) {
 }
 ```
 
-## op.Ops
+## op.Ops and layout.Context a quick excourse
 
-This innocent little struct is what keeps track of all the operations to draw the frame the way we specified.
+The innocent little Ops struct is what keeps track of all the operations to draw the frame the way specified.
+It saves all the operations we do to it in the process of layouting our frame.
+
+## Setup the Layout
+
+We create a layout.Context before our event loop and need to reset it on every iteration.
+
+`
+// add "gioui.org/layout" to your imports
+
+func eventLoop(w *app.Window) {
+    var state State
+    var gtx = layout.NewContext(w.Queue()) // create
+
+    for e := range w.Events() {
+        if evt, ok := e.(system.FrameEvent); ok {
+            gtx.Reset(evt.Config, evt.Size) // reset and init on every iteration
+            state.startBtn.Layout(gtx)      // layout the button
+            evt.Frame(gtx.Ops)              // draw the frame
+        }
+    }
+}
+`
