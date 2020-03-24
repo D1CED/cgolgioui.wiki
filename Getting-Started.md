@@ -171,8 +171,8 @@ func processInputs(gtx *layout.Context, state *State) {
     }
 
     if state.randomBtn.Clicked(gtx) && !state.Running {
-        for y := 0; y < FieldDimensions; y++ {
-            for x := 0; x < FieldDimensions; x++ {
+        for x := 0; x < FieldDimensions; x++ {
+            for y := 0; y < FieldDimensions; y++ {
                 tint := false
                 if rand.Float32() < 0.2 {
                     tint = true
@@ -186,4 +186,21 @@ func processInputs(gtx *layout.Context, state *State) {
         state.Board = board{}
     }
 }
+```
+
+## Layouting
+
+We split our layouting in two parts. First we draw the grid and then we draw the control buttons.
+
+```
+layout.NW.Layout(gtx, func() {
+    layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+        layout.Rigid(func() {
+            drawPlayground(gtx, state, boardHandler)
+        }),
+        layout.Rigid(func() {
+            drawControls(gtx, th, state)
+        }),
+    )
+})
 ```
