@@ -7,17 +7,15 @@
 ```
 package main
 
-import (
-    "gioui.org/app"
-)
+import "gioui.org/app"
 
 func main() {
-    go eventLoop(app.NewWindow())
-    app.Main()
+    go eventLoop(app.NewWindow()) // run our code in a new goroutine
+    app.Main()                    // and let the main one to gio
 }
 
 func eventLoop(w *app.Window) {
-    for e := range <-w.Events() {
+    for range <-w.Events() { // you receive all events over this channel
     }
 }
 ```
