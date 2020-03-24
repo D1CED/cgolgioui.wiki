@@ -22,7 +22,7 @@ func eventLoop(w *app.Window) {
 
 And running it with `go run main.go`. You should see an empty (white) window popping up somewhere.
 
-# Creating a Button
+## Creating a Button
 
 The next thing we do is adding a button to our empty window.
 
@@ -115,7 +115,7 @@ func eventLoop(w *app.Window) {
 ```
 And our frame remains empty... :(
 
-# Setup Theme and Fonts
+## Setup Theme and Fonts
 
 Above we created an abstract button which does not have any styles associated with it.
 So is there there a themed button available? Yes of course. Take a look at the widget/material package.
@@ -142,3 +142,48 @@ You can find the code up until now under the setup tag in this repo.
 
 # Main Part
 
+Lets add some more parts to our state.
+
+```
+const FieldDimensions = 25
+
+type board [FieldDimensions][FieldDimensions]bool
+
+type State struct {
+	board     board
+	running   bool
+	startBtn  widget.Button
+	randomBtn widget.Button
+	clearBtn  widget.Button
+}
+```
+
+Maybe we need to store more state but lets keep it first to the obvious parts.
+
+## Input Handling
+
+Lets create a new function for inputhandling called `processInputs`. We need access to our state and ofc the Ops struct here in the form of layout.Context.
+
+```
+func processInputs(gtx *layout.Context, state *State) {
+    if state.startBtn.Clicked(gtx) {
+        state.running = !state.running
+    }
+
+    if state.randomBtn.Clicked(gtx) && !state.Running {
+        for y := 0; y < FieldDimensions; y++ {
+            for x := 0; x < FieldDimensions; x++ {
+                tint := false
+                if rand.Float32() < 0.2 {
+                    tint = true
+                }
+                state.Board[x][y] = tint
+            }
+        }
+    }
+
+    if state.clearBtn.Clicked(gtx) && !state.Running {
+        state.Board = board{}
+    }
+}
+```
