@@ -1,8 +1,8 @@
 # Setup
 
-1. Create a new module `go mod init $name`.
-2. Create a new file `main.go`.
-3. Verify that Gio works on your system by adding this to your file:
+1. We create a new module with `go mod init $name`.
+2. We create a new file `main.go`.
+3. Verify that Gio works by adding this to your file:
 
 ```
 package main
@@ -20,7 +20,7 @@ func eventLoop(w *app.Window) {
 }
 ```
 
-And running it with `go run main.go`. You should see an empty (white) window popping up somewhere.
+Run it with `go run main.go`. You should see an empty (white) window popping up somewhere.
 
 ## Creating a Button
 
@@ -237,15 +237,18 @@ func drawControls(gtx *layout.Context, th *material.Theme, state *State) {
 }
 ```
 
-Drawing the playground is a bit.
+Drawing the playground is actually straight forward.
+To keep track of when we need to update the game we add the time of the last update to our state.
 
 ```
 func drawPlayground(gtx *layout.Context, state *State) {
 
+    // check if need to do a game cycle
     if state.running && gtx.Now().After(state.lastUpdate.Add(200*time.Millisecond)) {
         gameLoop(state)
         state.lastUpdate = gtx.Now()
     }
+    // force an update on time
     op.InvalidateOp{state.lastUpdate.Add(200 * time.Millisecond)}.Add(gtx.Ops)
 
     // draw gray background
@@ -280,12 +283,12 @@ func drawPlayground(gtx *layout.Context, state *State) {
 
 ## Playground Input Handling
 
-Key handler
+A key handler is just something unique.
 
 ```
     var boardHandler event.Key = new(int) // a unique key
 ```
-process inputs
+To process inputs use the key.
 ```
 for _, bEvt := range gtx.Events(boardHandler) {
     evt := bEvt.(pointer.Event)
@@ -299,7 +302,7 @@ for _, bEvt := range gtx.Events(boardHandler) {
     state.board[x][y] = !state.board[x][y]
 }
 ```
-register input handler
+Registering an input handler is simple.
 ```
     pointer.Rect(image.Rectangle{
         Max: image.Point{FieldDimensions * TileSize, FieldDimensions * TileSize},
@@ -308,3 +311,28 @@ register input handler
 ```
 
 ## Set field on release
+
+To do this we need to store the pressed on tile and compare it to the tile where the click was released.
+
+```
+for _, bEvt := range gtx.Events(boardHandler) {
+    evt := bEvt.(pointer.Event)
+
+    if !((evt.Buttons == pointer.ButtonLeft && evt.Type == pointer.Press) ||
+        evt.Type == pointer.Release) {
+
+        if evt.Type == pointer.Press {
+             state.pressedOn = image.Point{-1, -1}
+        }
+	break
+    }
+
+    x := int(evt.Position.X) / TileSize
+    y := int(evt.Position.Y) / TileSize
+    if evt.Type == pointer.Press {
+        state.pressedOn = image.Point{x, y}
+    } else if evt.Type == pointer.Release && (image.Point{x, y}) == state.pressedOn {
+        state.board[x][y] = !state.board[x][y]
+    }
+}
+```
